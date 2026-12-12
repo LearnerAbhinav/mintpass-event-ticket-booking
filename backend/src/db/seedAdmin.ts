@@ -2,7 +2,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import bcrypt from 'bcryptjs';
 import { Pool } from 'pg';
-import { loadConfig } from '../config/env.js';
+import { loadDatabaseConfig } from '../config/env.js';
 import { createPool } from './pool.js';
 import { runMigrations } from './migrate.js';
 
@@ -56,7 +56,7 @@ const isEntryPoint =
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isEntryPoint) {
-  const config = loadConfig();
+  const { databaseUrl, migrationDatabaseUrl } = loadDatabaseConfig();
   const name = process.env.ADMIN_NAME ?? 'Event Admin';
   const email = process.env.ADMIN_EMAIL ?? '';
   const password = process.env.ADMIN_PASSWORD ?? '';
@@ -68,10 +68,17 @@ if (isEntryPoint) {
     process.exit(1);
   }
 
-  const pool = createPool(config.databaseUrl);
+  const pool = createPool(databaseUrl);
+  const migrationPool =
+    migrationDatabaseUrl !== databaseUrl ? createPool(migrationDatabaseUrl) : pool;
 
-  runMigrations(pool)
-    .then(() => seedAdmin(pool, { name, email, password }))
+  runMigrations(migrationPool)
+    .then(async () => {
+      if (migrationPool !== pool) {
+        await migrationPool.end();
+      }
+      return seedAdmin(pool, { name, email, password });
+    })
     .then((admin) => {
       console.log(`Admin user ready: ${admin.email} (id: ${admin.id})`);
     })
@@ -80,6 +87,9 @@ if (isEntryPoint) {
       process.exitCode = 1;
     })
     .finally(async () => {
+      if (migrationPool !== pool && !migrationPool.ended) {
+        await migrationPool.end();
+      }
       await pool.end();
     });
 }

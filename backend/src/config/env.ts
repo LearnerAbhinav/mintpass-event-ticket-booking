@@ -8,19 +8,28 @@ const __dirname = path.dirname(__filename);
 const backendRoot = path.resolve(__dirname, '../..');
 const repoRoot = path.resolve(backendRoot, '..');
 
-for (const envPath of [path.join(backendRoot, '.env'), path.join(repoRoot, '.env')]) {
+for (const envPath of [
+  path.join(backendRoot, '.env'),
+  path.join(backendRoot, '.env.local'),
+  path.join(repoRoot, '.env'),
+  path.join(repoRoot, '.env.local'),
+]) {
   if (fs.existsSync(envPath)) {
     dotenv.config({ path: envPath, override: false });
   }
 }
 
-export interface AppConfig {
+export interface DatabaseConfig {
+  databaseUrl: string;
+  migrationDatabaseUrl: string;
+  testDatabaseUrl: string;
+}
+
+export interface AppConfig extends DatabaseConfig {
   nodeEnv: string;
   host: string;
   port: number;
   corsOrigin: string;
-  databaseUrl: string;
-  testDatabaseUrl: string;
   jwtSecret: string;
   jwtExpiresIn: string;
 }
@@ -32,24 +41,39 @@ export function parseCorsOrigins(rawOrigin: string): string[] {
     .filter(Boolean);
 }
 
+export function loadDatabaseConfig(
+  nodeEnv: string = process.env.NODE_ENV ?? 'development'
+): DatabaseConfig {
+  const databaseUrl =
+    process.env.DATABASE_URL?.trim() ||
+    (nodeEnv === 'production'
+      ? ''
+      : 'postgresql://postgres:postgres@localhost:5432/event_booking');
+  const testDatabaseUrl =
+    process.env.TEST_DATABASE_URL?.trim() ||
+    'postgresql://postgres:postgres@localhost:5432/event_booking_test';
+
+  if (!databaseUrl) {
+    throw new Error('DATABASE_URL environment variable must be set in production.');
+  }
+
+  const migrationDatabaseUrl =
+    process.env.DATABASE_URL_UNPOOLED?.trim() || databaseUrl;
+
+  return {
+    databaseUrl,
+    migrationDatabaseUrl,
+    testDatabaseUrl,
+  };
+}
+
 export function loadConfig(): AppConfig {
   const nodeEnv = process.env.NODE_ENV ?? 'development';
   const host = process.env.HOST?.trim() || '0.0.0.0';
   const rawPort = process.env.PORT?.trim();
   const parsedPort = rawPort ? Number(rawPort) : 4000;
   const corsOrigin = process.env.CORS_ORIGIN ?? 'http://localhost:5173';
-  const databaseUrl =
-    process.env.DATABASE_URL ??
-    (nodeEnv === 'production'
-      ? ''
-      : 'postgresql://postgres:postgres@localhost:5432/event_booking');
-  const testDatabaseUrl =
-    process.env.TEST_DATABASE_URL ??
-    'postgresql://postgres:postgres@localhost:5432/event_booking_test';
-
-  if (!databaseUrl) {
-    throw new Error('DATABASE_URL environment variable must be set in production.');
-  }
+  const { databaseUrl, migrationDatabaseUrl, testDatabaseUrl } = loadDatabaseConfig(nodeEnv);
 
   const jwtSecret =
     process.env.JWT_SECRET ??
@@ -67,6 +91,7 @@ export function loadConfig(): AppConfig {
     port: Number.isInteger(parsedPort) && parsedPort > 0 && parsedPort <= 65535 ? parsedPort : 4000,
     corsOrigin,
     databaseUrl,
+    migrationDatabaseUrl,
     testDatabaseUrl,
     jwtSecret,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',

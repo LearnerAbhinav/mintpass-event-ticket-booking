@@ -5,9 +5,21 @@ import { createApp } from './app.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
-  const pool = createPool(config.databaseUrl);
 
-  await runMigrations(pool);
+  if (config.migrationDatabaseUrl !== config.databaseUrl) {
+    const migrationPool = createPool(config.migrationDatabaseUrl);
+    try {
+      await runMigrations(migrationPool);
+    } finally {
+      await migrationPool.end();
+    }
+  }
+
+  const pool = createPool(config.databaseUrl);
+  if (config.migrationDatabaseUrl === config.databaseUrl) {
+    await runMigrations(pool);
+  }
+
   const app = createApp(pool, config);
 
   const server = app.listen(config.port, config.host, () => {

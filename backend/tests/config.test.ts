@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { loadConfig, parseCorsOrigins } from '../src/config/env.js';
+import { loadConfig, loadDatabaseConfig, parseCorsOrigins } from '../src/config/env.js';
 import { buildPoolConfig } from '../src/db/pool.js';
 
 describe('deployment configuration helpers', () => {
@@ -32,6 +32,23 @@ describe('deployment configuration helpers', () => {
     delete process.env.DATABASE_URL;
 
     expect(() => loadConfig()).toThrow(/DATABASE_URL/);
+  });
+
+  it('uses DATABASE_URL_UNPOOLED for migrations when present and falls back to DATABASE_URL', () => {
+    process.env.NODE_ENV = 'production';
+    process.env.DATABASE_URL = 'postgresql://user:pass@ep-pooler.us-east-2.aws.neon.tech/neondb';
+    delete process.env.DATABASE_URL_UNPOOLED;
+
+    expect(loadDatabaseConfig('production')).toMatchObject({
+      databaseUrl: 'postgresql://user:pass@ep-pooler.us-east-2.aws.neon.tech/neondb',
+      migrationDatabaseUrl: 'postgresql://user:pass@ep-pooler.us-east-2.aws.neon.tech/neondb',
+    });
+
+    process.env.DATABASE_URL_UNPOOLED = 'postgresql://user:pass@ep.us-east-2.aws.neon.tech/neondb';
+    expect(loadDatabaseConfig('production')).toMatchObject({
+      databaseUrl: 'postgresql://user:pass@ep-pooler.us-east-2.aws.neon.tech/neondb',
+      migrationDatabaseUrl: 'postgresql://user:pass@ep.us-east-2.aws.neon.tech/neondb',
+    });
   });
 
   it('keeps SSL disabled for localhost and enables SSL for hosted databases', () => {

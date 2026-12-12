@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { Pool } from 'pg';
-import { loadConfig } from '../config/env.js';
+import { loadDatabaseConfig } from '../config/env.js';
 import { createPool, withTransaction } from './pool.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -52,8 +52,8 @@ const isEntryPoint =
   import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isEntryPoint) {
-  const config = loadConfig();
-  const pool = createPool(config.databaseUrl);
+  const { migrationDatabaseUrl } = loadDatabaseConfig();
+  const pool = createPool(migrationDatabaseUrl);
 
   runMigrations(pool)
     .then((applied) => {
