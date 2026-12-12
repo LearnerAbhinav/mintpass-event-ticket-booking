@@ -40,6 +40,10 @@ function BookingsSkeleton() {
   );
 }
 
+/**
+ * Authenticated user's booking history showing booking-time price/currency snapshots,
+ * IST event timestamps, and two-step cancellation before event start.
+ */
 export function MyBookingsView({
   onBrowseEvents,
   onBookingCancelled,

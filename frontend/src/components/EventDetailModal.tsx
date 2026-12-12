@@ -24,6 +24,10 @@ interface EventDetailModalProps {
   onGoToBookings: () => void;
 }
 
+/**
+ * Interactive event detail and ticket booking modal with integer-cent total preview
+ * and inline confirmation state after a successful reservation.
+ */
 export function EventDetailModal({
   event,
   onClose,

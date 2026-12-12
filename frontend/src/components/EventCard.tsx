@@ -7,6 +7,10 @@ interface EventCardProps {
   onSelect: (event: EventItem) => void;
 }
 
+/**
+ * Event summary card displaying code, category, IST schedule, seat status,
+ * formatted ticket price, and disabled booking state for started or sold-out events.
+ */
 export function EventCard({ event, onSelect }: EventCardProps) {
   const started = hasEventStarted(event.eventDate);
   const soldOut = event.availableSeats === 0;

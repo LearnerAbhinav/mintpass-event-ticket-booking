@@ -3,6 +3,7 @@ import { forbidden } from '../middleware/errorHandler.js';
 import { AuthService } from '../services/auth.service.js';
 import { demoLoginSchema, loginSchema, registerSchema } from '../validators/auth.validators.js';
 
+/** Translates HTTP authentication requests into validated `AuthService` calls. */
 export class AuthController {
   constructor(
     private readonly authService: AuthService,

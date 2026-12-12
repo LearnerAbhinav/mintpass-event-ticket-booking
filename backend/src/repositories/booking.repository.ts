@@ -49,6 +49,7 @@ export interface BookingDto {
   };
 }
 
+/** Maps a joined booking/event database row into the camelCase API response DTO. */
 export function toBookingDto(row: BookingWithEventRow): BookingDto {
   return {
     id: row.id,
@@ -93,6 +94,10 @@ export interface LockedEventRow {
   available_seats: number;
 }
 
+/**
+ * Data-access repository for `bookings` and transactional row locks (`FOR UPDATE`)
+ * used to guarantee atomic seat decrements and single-time cancellations.
+ */
 export class BookingRepository {
   constructor(private readonly db: Queryable) {}
 

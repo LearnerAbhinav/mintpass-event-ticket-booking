@@ -9,6 +9,10 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const migrationsDir = path.resolve(__dirname, '../../migrations');
 
+/**
+ * Applies all unapplied `.sql` files in `backend/migrations` in lexicographical order.
+ * Each migration runs inside a transaction and is recorded in `schema_migrations` for idempotency.
+ */
 export async function runMigrations(pool: Pool): Promise<string[]> {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS schema_migrations (

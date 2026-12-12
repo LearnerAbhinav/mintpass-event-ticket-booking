@@ -10,6 +10,7 @@ interface NavbarProps {
   onOpenAuth: (mode: 'login' | 'register') => void;
 }
 
+/** Sticky top navigation bar showing role-gated tabs, active session badge, and responsive drawer. */
 export function Navbar({ activeTab, onSelectTab, onOpenAuth }: NavbarProps) {
   const { user, isAuthenticated, isAdmin, logout } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);

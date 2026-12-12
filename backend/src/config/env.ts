@@ -8,6 +8,7 @@ const __dirname = path.dirname(__filename);
 const backendRoot = path.resolve(__dirname, '../..');
 const repoRoot = path.resolve(backendRoot, '..');
 
+// Load local env files in priority order without overriding real host/CI environment variables.
 for (const envPath of [
   path.join(backendRoot, '.env'),
   path.join(backendRoot, '.env.local'),
@@ -19,12 +20,14 @@ for (const envPath of [
   }
 }
 
+/** Database connection strings for pooled app queries, direct migrations, and integration tests. */
 export interface DatabaseConfig {
   databaseUrl: string;
   migrationDatabaseUrl: string;
   testDatabaseUrl: string;
 }
 
+/** Validated runtime configuration consumed by the Express server and middleware. */
 export interface AppConfig extends DatabaseConfig {
   nodeEnv: string;
   host: string;
@@ -35,6 +38,10 @@ export interface AppConfig extends DatabaseConfig {
   allowDemoLogin: boolean;
 }
 
+/**
+ * Splits a comma-separated `CORS_ORIGIN` string and strips trailing slashes so values
+ * match browser `Origin` headers reliably.
+ */
 export function parseCorsOrigins(rawOrigin: string): string[] {
   return rawOrigin
     .split(',')
@@ -42,6 +49,10 @@ export function parseCorsOrigins(rawOrigin: string): string[] {
     .filter(Boolean);
 }
 
+/**
+ * Resolves database URLs without requiring `JWT_SECRET`, allowing standalone CLI scripts
+ * like `migrate.ts` to run with only database credentials configured.
+ */
 export function loadDatabaseConfig(
   nodeEnv: string = process.env.NODE_ENV ?? 'development'
 ): DatabaseConfig {
@@ -68,6 +79,7 @@ export function loadDatabaseConfig(
   };
 }
 
+/** Loads and validates full server configuration, failing fast if `JWT_SECRET` is missing or weak. */
 export function loadConfig(): AppConfig {
   const nodeEnv = process.env.NODE_ENV ?? 'development';
   const host = process.env.HOST?.trim() || '0.0.0.0';

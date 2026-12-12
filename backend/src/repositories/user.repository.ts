@@ -18,6 +18,7 @@ export interface PublicUser {
   createdAt: string;
 }
 
+/** Strips `password_hash` and formats dates before returning user data in API responses. */
 export function toPublicUser(row: UserRow): PublicUser {
   return {
     id: row.id,
@@ -28,6 +29,7 @@ export function toPublicUser(row: UserRow): PublicUser {
   };
 }
 
+/** Data-access repository for the `users` table using parameterized SQL queries. */
 export class UserRepository {
   constructor(private readonly db: Queryable) {}
 

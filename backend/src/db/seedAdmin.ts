@@ -12,6 +12,10 @@ export interface SeedAdminInput {
   password: string;
 }
 
+/**
+ * Idempotently creates or updates an admin account from supplied credentials,
+ * ensuring the password is always stored as a salted bcrypt hash.
+ */
 export async function seedAdmin(
   pool: Pool,
   input: SeedAdminInput

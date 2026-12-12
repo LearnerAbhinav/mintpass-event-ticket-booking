@@ -8,6 +8,7 @@ import {
   updateEventSchema,
 } from '../validators/event.validators.js';
 
+/** Handles HTTP requests for event browsing, search, and admin event management. */
 export class EventController {
   constructor(private readonly eventService: EventService) {}
 

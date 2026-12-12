@@ -34,6 +34,7 @@ function loadStoredAuth(): AuthState {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+/** Provides persisted JWT authentication state, role flags (`isAdmin`), and auth actions. */
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<AuthState>(() => loadStoredAuth());
 
@@ -93,6 +94,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 }
 
+/** Hook to access the current MintPass authentication state and actions. */
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext);
   if (!ctx) {

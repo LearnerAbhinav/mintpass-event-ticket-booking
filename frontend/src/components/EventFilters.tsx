@@ -10,6 +10,7 @@ interface EventFiltersProps {
   loading: boolean;
 }
 
+/** Multi-criteria event search bar with expandable IST date-range, price, and currency filters. */
 export function EventFilters({ filters, onApply, onReset, loading }: EventFiltersProps) {
   const [draft, setDraft] = useState<EventSearchFilters>(filters);
   const [showAdvanced, setShowAdvanced] = useState(false);

@@ -53,6 +53,7 @@ const dateTimeInputPartsFormatter = new Intl.DateTimeFormat('en-CA', {
   hour12: false,
 });
 
+/** Formats an amount in the event's or booking's currency (`INR`, `USD`, `EUR`, or `GBP`). */
 export function formatCurrency(
   amount: number,
   currency: SupportedCurrency = 'USD'
@@ -61,17 +62,20 @@ export function formatCurrency(
   return formatter.format(amount);
 }
 
+/** Formats a UTC ISO timestamp in `Asia/Kolkata` (`IST`) with an explicit `IST` suffix. */
 export function formatDateTime(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return iso;
   return `${dateTimeFormatter.format(date)} ${DISPLAY_TIMEZONE_LABEL}`;
 }
 
+/** Returns `true` if the event timestamp is invalid or has already passed. */
 export function hasEventStarted(iso: string): boolean {
   const ts = Date.parse(iso);
   return Number.isNaN(ts) || ts <= Date.now();
 }
 
+/** Converts a UTC ISO timestamp into an `IST` `YYYY-MM-DDTHH:mm` value for `<input type="datetime-local">`. */
 export function toDisplayDateTimeInput(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
@@ -90,6 +94,7 @@ export function toDisplayDateTimeInput(iso: string): string {
   return `${year}-${month}-${day}T${hour}:${minute}`;
 }
 
+/** Parses an `IST` (`+05:30`) `datetime-local` input string into a UTC ISO-8601 string for the API. */
 export function parseDisplayDateTimeToIso(localInput: string): string {
   const trimmed = localInput.trim();
   if (!trimmed) return '';

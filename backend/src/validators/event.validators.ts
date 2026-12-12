@@ -23,6 +23,7 @@ export const eventIdParamSchema = z.object({
   id: z.string().uuid('Invalid event ID format.'),
 });
 
+/** Validates admin event creation; enforces future `eventDate` and non-negative price/seats. */
 export const createEventSchema = z.object({
   eventCode: z
     .string()
@@ -58,6 +59,10 @@ export const createEventSchema = z.object({
     .min(0, 'Available seats cannot be negative.'),
 });
 
+/**
+ * Validates admin metadata updates.
+ * Rejects direct `availableSeats` edits so seat counts only change via bookings, cancellations, or `add-seats`.
+ */
 export const updateEventSchema = z
   .object({
     eventCode: z.string().trim().min(1).max(50).optional(),
@@ -113,6 +118,7 @@ const optionalDateParam = z.preprocess((val) => {
   return String(val).trim();
 }, isoDateSchema.optional());
 
+/** Validates query filters for `GET /api/events/search` including price and date-range ordering. */
 export const searchEventsSchema = z
   .object({
     q: z.string().trim().optional(),

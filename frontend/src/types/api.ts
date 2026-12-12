@@ -1,7 +1,10 @@
+/** Role assigned to an authenticated MintPass account. */
 export type UserRole = 'user' | 'admin';
 
+/** Currencies supported by backend event pricing and booking snapshots. */
 export type SupportedCurrency = 'USD' | 'INR' | 'EUR' | 'GBP';
 
+/** Public user profile returned by `/api/auth/*` endpoints. */
 export interface User {
   id: string;
   name: string;
@@ -10,11 +13,13 @@ export interface User {
   createdAt: string;
 }
 
+/** JWT + user payload returned upon login, registration, or demo sign-in. */
 export interface AuthResponse {
   token: string;
   user: User;
 }
 
+/** Event record returned by `/api/events/*` endpoints (dates are ISO-8601 UTC). */
 export interface EventItem {
   id: string;
   eventCode: string;
@@ -31,6 +36,7 @@ export interface EventItem {
 
 export type BookingStatus = 'confirmed' | 'cancelled';
 
+/** Booking record including the booking-time price/currency snapshot and joined event summary. */
 export interface BookingItem {
   id: string;
   userId: string;

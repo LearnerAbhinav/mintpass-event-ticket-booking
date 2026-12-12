@@ -7,6 +7,7 @@ import {
 } from '../validators/booking.validators.js';
 import { eventIdParamSchema } from '../validators/event.validators.js';
 
+/** Handles authenticated user booking, listing, and cancellation HTTP requests. */
 export class BookingController {
   constructor(private readonly bookingService: BookingService) {}
 

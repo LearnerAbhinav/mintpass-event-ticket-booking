@@ -42,6 +42,10 @@ function EventGridSkeleton() {
   );
 }
 
+/**
+ * Root authenticated event-ticketing workspace coordinating navigation tabs
+ * (`events`, `bookings`, `admin`), auth gating, event search, and booking dialogs.
+ */
 function EventTicketingApp() {
   const { token, isAuthenticated, isAdmin, loginDemo, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<ActiveTab>('events');

@@ -27,6 +27,10 @@ interface AdminEventsViewProps {
   onEventsChanged: () => void;
 }
 
+/**
+ * Admin-only event management studio supporting event creation, metadata editing
+ * (with `availableSeats` locked), atomic seat additions, and protected deletion.
+ */
 export function AdminEventsView({ onEventsChanged }: AdminEventsViewProps) {
   const { token } = useAuth();
   const [events, setEvents] = useState<EventItem[]>([]);

@@ -33,6 +33,10 @@ const DEMO_ACCOUNTS: Array<{
   },
 ];
 
+/**
+ * Modal dialog for email/password sign-in, registration, and 1-click dual-role
+ * demo testing (`Demo User` and `Demo Admin`).
+ */
 export function AuthModal({ initialMode, isOpen, onClose, onSuccess }: AuthModalProps) {
   const { login, loginDemo, register } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);

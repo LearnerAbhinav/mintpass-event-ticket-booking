@@ -8,6 +8,7 @@ import {
 } from '../types/api';
 import { parseDisplayDateTimeToIso } from './format';
 
+/** Typed HTTP error raised when the MintPass API responds with a non-2xx status. */
 export class ApiError extends Error {
   public readonly status: number;
   public readonly code: string;
@@ -27,6 +28,10 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * Resolves the API base path: defaults to `/api` (Vite dev proxy) locally,
+ * or normalizes a deployed backend URL so `/api` is never omitted or duplicated.
+ */
 export function resolveApiBase(rawBaseUrl?: string): string {
   const trimmed = rawBaseUrl?.trim().replace(/\/+$/, '');
   if (!trimmed) {
@@ -37,6 +42,7 @@ export function resolveApiBase(rawBaseUrl?: string): string {
 
 const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL);
 
+/** Sends an authenticated or public JSON request to the backend and maps errors to `ApiError`. */
 async function request<T>(
   path: string,
   options: RequestInit = {},

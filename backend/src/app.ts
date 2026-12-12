@@ -14,6 +14,10 @@ import { AuthService } from './services/auth.service.js';
 import { BookingService } from './services/booking.service.js';
 import { EventService } from './services/event.service.js';
 
+/**
+ * Constructs and configures the Express application without binding a network port,
+ * allowing both `server.ts` and Supertest integration suites to share identical wiring.
+ */
 export function createApp(pool: Pool, customConfig?: AppConfig): Express {
   const config = customConfig ?? loadConfig();
   const app = express();
@@ -31,6 +35,7 @@ export function createApp(pool: Pool, customConfig?: AppConfig): Express {
     res.status(200).json({ status: 'ok' });
   });
 
+  // Full readiness probe verifying live PostgreSQL connectivity before reporting healthy.
   app.get('/api/health', async (_req, res, next) => {
     try {
       await pool.query('SELECT 1');
@@ -58,6 +63,7 @@ export function createApp(pool: Pool, customConfig?: AppConfig): Express {
   );
   app.use('/api/bookings', createBookingRouter(bookingController, authenticate));
 
+  // Fall through unmatched paths to the centralized error formatter as 404 JSON.
   app.use((_req, _res, next) => {
     next(notFound('Route not found.'));
   });

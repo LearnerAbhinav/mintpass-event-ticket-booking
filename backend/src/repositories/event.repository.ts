@@ -34,6 +34,7 @@ export interface EventDto {
   updatedAt: string;
 }
 
+/** Maps a database `events` row into the camelCase API response DTO. */
 export function toEventDto(row: EventRow): EventDto {
   return {
     id: row.id,
@@ -55,6 +56,7 @@ const EVENT_COLUMNS = `
   ticket_price, currency, available_seats, created_at, updated_at
 `;
 
+/** Data-access repository for `events` CRUD, multi-criteria filtering, and seat capacity updates. */
 export class EventRepository {
   constructor(private readonly db: Queryable) {}
 

@@ -162,12 +162,28 @@ Test coverage includes:
 
 Latest verified results observed locally:
 
-| Suite | Command | Result | Coverage (`v8`) |
+| Suite | Command | Result | Notes |
 | :--- | :--- | :--- | :--- |
-| Backend Integration & Concurrency (PostgreSQL 18) | `npm --prefix backend run test:coverage` | **4 files passed, 21 tests passed** | **83.71%** Stmts, **75.09%** Branch, **96.62%** Funcs, **83.71%** Lines (`routes` 100%, `services` 93.24%, `repositories` 93.19%) |
-| Frontend Component Tests (jsdom) | `npm --prefix frontend run test:coverage` | **7 files passed, 13 tests passed** | **80.06%** Stmts, **73.48%** Branch, **45.45%** Funcs, **80.06%** Lines |
-| Frontend Timezone & Currency Helpers | `node --experimental-strip-types --test frontend/src/lib/format.test.ts` | **4 tests passed** | — |
-| TypeScript & Vite Builds | `npm run build` | **Passed** (`tsc` + `vite build`) | — |
+| Backend Unit & API Config Tests (mocked `pg`) | `npm --prefix backend exec vitest run tests/config.test.ts tests/health.test.ts tests/authDemo.test.ts` | **3 files passed, 12 tests passed** | Covers env/CORS/SSL pooling, `/api/ping` & `/api/health`, and dual-role `/api/auth/demo` |
+| Backend Integration & Concurrency (PostgreSQL) | `npm test` (`auth`, `events`, `bookings`, `concurrency`) | Requires local/test Postgres (`TEST_DATABASE_URL`) | Previously verified **4 files, 21 tests passed** when local Postgres was running |
+| Frontend Component & API Client Tests (jsdom) | `npm run test:frontend` | **8 files passed, 17 tests passed** | Covers auth modal, dual-role demo login, filters, booking modal, bookings view, admin studio, and API base normalization |
+| Frontend Timezone & Currency Helpers | `node --experimental-strip-types --test frontend/src/lib/format.test.ts` | **4 tests passed** | Covers `IST` (`Asia/Kolkata`) conversions and `INR`/`USD`/`EUR`/`GBP` formatting |
+| TypeScript & Vite Builds | `npm run build` | **Passed** (`tsc -p tsconfig.json` + `tsc -b && vite build`) | — |
+
+---
+
+## Production Deployment (Neon + Render + Vercel)
+
+- **PostgreSQL (Neon):** Uses pooled `DATABASE_URL` for runtime queries and direct `DATABASE_URL_UNPOOLED` for schema migrations ([pool.ts](backend/src/db/pool.ts), [env.ts](backend/src/config/env.ts)).
+- **Backend (Render Web Service, root `backend`):**
+  - Build: `npm ci --include=dev && npm run build`
+  - Start: `npm start` (`node dist/server.js`)
+  - Migrations / Admin Seed: `npm run migrate:prod` / `npm run seed:admin:prod`
+  - Health Check: `/api/health` (DB connectivity) · Keep-Alive Ping: `/api/ping` (DB-free liveness)
+  - Env vars: `NODE_ENV=production`, `DATABASE_URL`, `DATABASE_URL_UNPOOLED`, `JWT_SECRET`, `CORS_ORIGIN`, `ALLOW_DEMO_LOGIN=true` (set `false` to disable demo logins)
+- **Frontend (Vercel, root `frontend`):**
+  - Build: `npm run build` · Output: `dist`
+  - Env var: `VITE_API_BASE_URL=https://<your-render-backend>.onrender.com`
 
 ---
 
@@ -175,16 +191,18 @@ Latest verified results observed locally:
 
 > **Authorization Note:** All event, booking, and cancellation endpoints require JWT authentication (`Bearer <token>`), and event creation, metadata updates, seat additions, and deletion additionally enforce admin privileges (`role === 'admin'`).
 
-### Health
+### Health & Liveness
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
-| `GET` | `/api/health` | Public | Verifies API and PostgreSQL connectivity |
+| `GET` | `/api/ping` | Public | Lightweight liveness check without querying PostgreSQL (safe for keep-alive pings) |
+| `GET` | `/api/health` | Public | Verifies API and PostgreSQL connectivity (`SELECT 1`) |
 
 ### Authentication
 | Method | Endpoint | Auth | Description |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/api/auth/register` | Public | Register a new `user` account (ignores any `role` in body) |
 | `POST` | `/api/auth/login` | Public | Authenticate with email/password and receive a JWT |
+| `POST` | `/api/auth/demo` | Public | Optional 1-click demo login for `{ "role": "user" \| "admin" }` when `ALLOW_DEMO_LOGIN` is enabled |
 
 ### Events
 | Method | Endpoint | Auth | Description |
@@ -251,5 +269,5 @@ AI helped me make progress faster and gave me a way to investigate issues as I e
 ## Submission Checklist
 
 1. Complete the **My AI Usage** reflection above so it accurately reflects your own review and workflow.
-2. Refresh `prompts/antigravity-session-6eeeeaa0-73d9-464e-9ebf-d3f175100d35.jsonl` if you want the final conversation turns appended after finishing.
+2. Export/refresh all AI session transcripts into `prompts/` (with any credentials or local file paths redacted if needed) after finishing the conversation.
 3. Stage and commit your work with the assessment's `Co-authored-by:` trailer, then push to GitHub (or generate a `.bundle` with `git bundle create <your-full-name>.bundle --all`).

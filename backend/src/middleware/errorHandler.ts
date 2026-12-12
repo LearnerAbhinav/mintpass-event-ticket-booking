@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from 'express';
 import { ZodError } from 'zod';
 
+/** Base application error carrying HTTP status, machine-readable `code`, and optional details. */
 export class AppError extends Error {
   public readonly statusCode: number;
   public readonly code: string;
@@ -20,22 +21,27 @@ export class AppError extends Error {
   }
 }
 
+/** Creates a 400 Bad Request error. */
 export function badRequest(message: string, details?: unknown): AppError {
   return new AppError(400, 'BAD_REQUEST', message, details);
 }
 
+/** Creates a 401 Unauthorized error. */
 export function unauthorized(message = 'Authentication required.'): AppError {
   return new AppError(401, 'UNAUTHORIZED', message);
 }
 
+/** Creates a 403 Forbidden error. */
 export function forbidden(message = 'You do not have permission to perform this action.'): AppError {
   return new AppError(403, 'FORBIDDEN', message);
 }
 
+/** Creates a 404 Not Found error. */
 export function notFound(message = 'Resource not found.'): AppError {
   return new AppError(404, 'NOT_FOUND', message);
 }
 
+/** Creates a 409 Conflict error. */
 export function conflict(message: string, code = 'CONFLICT'): AppError {
   return new AppError(409, code, message);
 }
@@ -55,6 +61,11 @@ function isPgError(err: unknown): err is PgLikeError {
   );
 }
 
+/**
+ * Global Express error-handling middleware.
+ * Maps domain `AppError`s, Zod validation errors, PostgreSQL constraint codes
+ * (`23505`, `23503`, `23514`, `22P02`), and malformed JSON into consistent API responses.
+ */
 export function errorHandler(
   err: unknown,
   _req: Request,
