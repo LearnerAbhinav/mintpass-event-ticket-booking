@@ -26,6 +26,11 @@ export function createApp(pool: Pool, customConfig?: AppConfig): Express {
   );
   app.use(express.json());
 
+  // Lightweight liveness check without querying PostgreSQL (safe for frequent keep-alive pings).
+  app.get('/api/ping', (_req, res) => {
+    res.status(200).json({ status: 'ok' });
+  });
+
   app.get('/api/health', async (_req, res, next) => {
     try {
       await pool.query('SELECT 1');
@@ -38,7 +43,7 @@ export function createApp(pool: Pool, customConfig?: AppConfig): Express {
   const { authenticate, requireAdmin } = createAuthMiddleware(config.jwtSecret);
 
   const authService = new AuthService(pool, config.jwtSecret, config.jwtExpiresIn);
-  const authController = new AuthController(authService);
+  const authController = new AuthController(authService, config.allowDemoLogin);
 
   const eventService = new EventService(pool);
   const eventController = new EventController(eventService);

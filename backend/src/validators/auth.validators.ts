@@ -14,5 +14,13 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required.'),
 });
 
+export const demoLoginSchema = z
+  .object({
+    role: z.enum(['user', 'admin']).optional().default('user'),
+  })
+  .optional()
+  .default({ role: 'user' });
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;
+export type DemoLoginInput = z.infer<typeof demoLoginSchema>;

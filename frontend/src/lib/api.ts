@@ -85,6 +85,13 @@ export const api = {
     });
   },
 
+  demoLogin(role: 'user' | 'admin' = 'user') {
+    return request<AuthResponse>('/auth/demo', {
+      method: 'POST',
+      body: JSON.stringify({ role }),
+    });
+  },
+
   async listUpcomingEvents(token: string): Promise<EventItem[]> {
     const res = await request<{ events: EventItem[] }>('/events', {}, token);
     return res.events;

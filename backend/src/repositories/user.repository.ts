@@ -59,4 +59,23 @@ export class UserRepository {
     }
     return created;
   }
+
+  async findOrCreateDemoUser(params: {
+    name: string;
+    email: string;
+    passwordHash: string;
+    role: UserRole;
+  }): Promise<UserRow> {
+    await this.db.query(
+      `INSERT INTO users (name, email, password_hash, role)
+       VALUES ($1, $2, $3, $4)
+       ON CONFLICT DO NOTHING`,
+      [params.name, params.email.toLowerCase(), params.passwordHash, params.role]
+    );
+    const user = await this.findByEmail(params.email);
+    if (!user) {
+      throw new Error('Failed to load demo user.');
+    }
+    return user;
+  }
 }

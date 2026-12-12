@@ -54,4 +54,53 @@ describe('AuthModal', () => {
       await screen.findByText('Password must be at least 8 characters long.')
     ).toBeInTheDocument();
   });
+
+  it('shows both user and admin demo accounts on sign in and logs in via demoLogin', async () => {
+    const demoSpy = vi
+      .spyOn(api, 'demoLogin')
+      .mockResolvedValueOnce({
+        token: 'demo-user-jwt',
+        user: {
+          id: 'demo-1',
+          name: 'Demo Guest',
+          email: 'demo@mintpass.app',
+          role: 'user',
+          createdAt: '2026-12-12T00:00:00.000Z',
+        },
+      })
+      .mockResolvedValueOnce({
+        token: 'demo-admin-jwt',
+        user: {
+          id: 'demo-2',
+          name: 'Demo Admin',
+          email: 'demo-admin@mintpass.app',
+          role: 'admin',
+          createdAt: '2026-12-12T00:00:00.000Z',
+        },
+      });
+    const onClose = vi.fn();
+
+    render(
+      <AuthProvider>
+        <AuthModal initialMode="login" isOpen={true} onClose={onClose} />
+      </AuthProvider>
+    );
+
+    expect(screen.getByText('demo@mintpass.app')).toBeInTheDocument();
+    expect(screen.getByText('demo-admin@mintpass.app')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /sign in as user/i }));
+    await waitFor(() => {
+      expect(demoSpy).toHaveBeenCalledWith('user');
+      expect(onClose).toHaveBeenCalledTimes(1);
+    });
+    expect(localStorage.getItem('mintpass_auth')).toContain('demo@mintpass.app');
+
+    fireEvent.click(screen.getByRole('button', { name: /sign in as admin/i }));
+    await waitFor(() => {
+      expect(demoSpy).toHaveBeenCalledWith('admin');
+      expect(onClose).toHaveBeenCalledTimes(2);
+    });
+    expect(localStorage.getItem('mintpass_auth')).toContain('demo-admin@mintpass.app');
+  });
 });

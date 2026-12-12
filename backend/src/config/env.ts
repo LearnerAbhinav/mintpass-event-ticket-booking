@@ -32,6 +32,7 @@ export interface AppConfig extends DatabaseConfig {
   corsOrigin: string;
   jwtSecret: string;
   jwtExpiresIn: string;
+  allowDemoLogin: boolean;
 }
 
 export function parseCorsOrigins(rawOrigin: string): string[] {
@@ -95,5 +96,6 @@ export function loadConfig(): AppConfig {
     testDatabaseUrl,
     jwtSecret,
     jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '1d',
+    allowDemoLogin: process.env.ALLOW_DEMO_LOGIN?.trim().toLowerCase() !== 'false',
   };
 }

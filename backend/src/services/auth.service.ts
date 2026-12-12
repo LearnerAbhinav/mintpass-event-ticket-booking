@@ -1,9 +1,16 @@
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { Pool } from 'pg';
-import { conflict, unauthorized } from '../middleware/errorHandler.js';
+import { UserRole } from '../middleware/auth.js';
+import { conflict, forbidden, unauthorized } from '../middleware/errorHandler.js';
 import { PublicUser, toPublicUser, UserRepository, UserRow } from '../repositories/user.repository.js';
 import { LoginInput, RegisterInput } from '../validators/auth.validators.js';
+
+export const DEMO_ACCOUNTS: Record<UserRole, { name: string; email: string }> = {
+  user: { name: 'Demo Guest', email: 'demo@mintpass.app' },
+  admin: { name: 'Demo Admin', email: 'demo-admin@mintpass.app' },
+};
 
 export interface AuthResponse {
   token: string;
@@ -56,6 +63,31 @@ export class AuthService {
     const passwordMatches = await bcrypt.compare(input.password, user.password_hash);
     if (!passwordMatches) {
       throw unauthorized('Invalid email or password.');
+    }
+
+    return {
+      token: this.signToken(user),
+      user: toPublicUser(user),
+    };
+  }
+
+  /** Signs in as the requested demo account (`user` or `admin`), creating it safely on first use. */
+  async loginDemo(role: UserRole = 'user'): Promise<AuthResponse> {
+    const account = DEMO_ACCOUNTS[role];
+    let user = await this.users.findByEmail(account.email);
+    if (!user) {
+      const randomPassword = crypto.randomBytes(24).toString('hex');
+      const passwordHash = await bcrypt.hash(randomPassword, 12);
+      user = await this.users.findOrCreateDemoUser({
+        name: account.name,
+        email: account.email,
+        passwordHash,
+        role,
+      });
+    }
+
+    if (user.role !== role) {
+      throw forbidden(`Demo account role mismatch for ${account.email}.`);
     }
 
     return {

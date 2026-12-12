@@ -1,4 +1,4 @@
-import { AlertCircle, CalendarX2, Lock, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CalendarX2, Loader2, Lock, ShieldCheck, Sparkles } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { AdminEventsView } from './components/AdminEventsView';
 import { AuthModal } from './components/AuthModal';
@@ -43,13 +43,29 @@ function EventGridSkeleton() {
 }
 
 function EventTicketingApp() {
-  const { token, isAuthenticated, isAdmin, logout } = useAuth();
+  const { token, isAuthenticated, isAdmin, loginDemo, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<ActiveTab>('events');
   const [events, setEvents] = useState<EventItem[]>([]);
   const [filters, setFilters] = useState<EventSearchFilters>({});
   const [hasSearched, setHasSearched] = useState(false);
   const [loadingEvents, setLoadingEvents] = useState(false);
   const [eventsError, setEventsError] = useState<string | null>(null);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<'user' | 'admin' | null>(null);
+  const [demoError, setDemoError] = useState<string | null>(null);
+
+  const handleQuickDemoLogin = async (role: 'user' | 'admin') => {
+    setDemoError(null);
+    setDemoLoadingRole(role);
+    try {
+      await loginDemo(role);
+    } catch (err) {
+      setDemoError(
+        err instanceof ApiError ? err.message : 'Unable to sign in with the demo account.'
+      );
+    } finally {
+      setDemoLoadingRole(null);
+    }
+  };
 
   const [selectedEvent, setSelectedEvent] = useState<EventItem | null>(null);
   const [authModal, setAuthModal] = useState<{ open: boolean; mode: 'login' | 'register' }>({
@@ -179,6 +195,73 @@ function EventTicketingApp() {
                     Create account
                   </button>
                 </div>
+
+                <div className="mx-auto mt-6 max-w-xl rounded-xl border border-[#dce8e0] bg-[#f6faf7] p-4 text-left">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f3829]">
+                      <Sparkles className="h-3.5 w-3.5 text-[#3f7a1c]" aria-hidden="true" />
+                      Demo Accounts (Instant Testing)
+                    </span>
+                    <span className="text-xs text-[#4e6b5d]">Test both roles</span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {(
+                      [
+                        {
+                          role: 'user',
+                          title: 'Demo User',
+                          email: 'demo@mintpass.app',
+                          description: 'Browse, book & cancel tickets',
+                          cta: 'Test as User',
+                        },
+                        {
+                          role: 'admin',
+                          title: 'Demo Admin',
+                          email: 'demo-admin@mintpass.app',
+                          description: 'Create/edit events & add seats',
+                          cta: 'Test as Admin',
+                        },
+                      ] as const
+                    ).map((demo) => (
+                      <div
+                        key={demo.role}
+                        className="flex flex-col justify-between rounded-xl border border-[#d6e4db] bg-white p-3.5"
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-xs font-bold text-[#0f3829]">{demo.title}</span>
+                            <span className="rounded-full border border-[#c7dccf] bg-[#f4f9f6] px-2 py-0.5 text-[11px] font-semibold text-[#23523f]">
+                              {demo.role}
+                            </span>
+                          </div>
+                          <p className="mt-1 font-mono text-xs text-[#1c4635]">{demo.email}</p>
+                          <p className="mt-0.5 text-xs text-[#4e6b5d]">{demo.description}</p>
+                        </div>
+                        <button
+                          type="button"
+                          disabled={demoLoadingRole !== null}
+                          onClick={() => handleQuickDemoLogin(demo.role)}
+                          className={`mt-3 inline-flex w-full items-center justify-center gap-1.5 rounded-lg px-3 py-2 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                            demo.role === 'admin'
+                              ? 'border border-[#194c39] bg-[#eef6f1] text-[#0f3829] hover:bg-[#e1efe6]'
+                              : 'bg-[#0f3829] text-white hover:bg-[#194c39]'
+                          }`}
+                        >
+                          {demoLoadingRole === demo.role && (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                          )}
+                          {demo.cta}
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {demoError && (
+                  <p role="alert" className="mt-3 text-sm font-medium text-rose-700">
+                    {demoError}
+                  </p>
+                )}
               </div>
             ) : (
               <>

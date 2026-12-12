@@ -1,4 +1,4 @@
-import { AlertCircle, Loader2, X } from 'lucide-react';
+import { AlertCircle, Loader2, Sparkles, X } from 'lucide-react';
 import { FormEvent, useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { ApiError } from '../lib/api';
@@ -10,14 +10,38 @@ interface AuthModalProps {
   onSuccess?: () => void;
 }
 
+const DEMO_ACCOUNTS: Array<{
+  role: 'user' | 'admin';
+  label: string;
+  email: string;
+  summary: string;
+  buttonLabel: string;
+}> = [
+  {
+    role: 'user',
+    label: 'Demo User',
+    email: 'demo@mintpass.app',
+    summary: 'Browse events, book tickets & manage bookings',
+    buttonLabel: 'Sign in as User',
+  },
+  {
+    role: 'admin',
+    label: 'Demo Admin',
+    email: 'demo-admin@mintpass.app',
+    summary: 'Create/edit events, add seats & manage inventory',
+    buttonLabel: 'Sign in as Admin',
+  },
+];
+
 export function AuthModal({ initialMode, isOpen, onClose, onSuccess }: AuthModalProps) {
-  const { login, register } = useAuth();
+  const { login, loginDemo, register } = useAuth();
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [demoLoadingRole, setDemoLoadingRole] = useState<'user' | 'admin' | null>(null);
 
   useEffect(() => {
     setMode(initialMode);
@@ -76,6 +100,26 @@ export function AuthModal({ initialMode, isOpen, onClose, onSuccess }: AuthModal
       }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const handleDemoLogin = async (role: 'user' | 'admin') => {
+    setError(null);
+    setDemoLoadingRole(role);
+    try {
+      await loginDemo(role);
+      setName('');
+      setPassword('');
+      onSuccess?.();
+      onClose();
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message);
+      } else {
+        setError('Unable to connect to the authentication server.');
+      }
+    } finally {
+      setDemoLoadingRole(null);
     }
   };
 
@@ -212,13 +256,65 @@ export function AuthModal({ initialMode, isOpen, onClose, onSuccess }: AuthModal
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || demoLoadingRole !== null}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#a3e635] px-4 py-2.5 text-sm font-bold text-[#092218] shadow-xs transition hover:bg-[#bef264] disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {mode === 'login' ? 'Sign in' : 'Create account'}
             </button>
           </form>
+
+          {mode === 'login' && (
+            <div className="mt-5 space-y-2.5 rounded-xl border border-[#d6e4db] bg-[#f4f9f6] p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0f3829]">
+                  <Sparkles className="h-3.5 w-3.5 text-[#3f7a1c]" aria-hidden="true" />
+                  Demo Accounts
+                </span>
+                <span className="text-[11px] font-medium text-[#4e6b5d]">
+                  1-click role preview
+                </span>
+              </div>
+
+              <div className="space-y-2.5">
+                {DEMO_ACCOUNTS.map((account) => {
+                  const isBusy = demoLoadingRole === account.role;
+                  return (
+                    <div
+                      key={account.role}
+                      className="rounded-xl border border-[#d7e5dc] bg-white p-3"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <p className="text-xs font-bold text-[#0f3829]">{account.label}</p>
+                          <p className="truncate font-mono text-xs font-semibold text-[#1c4635]">
+                            {account.email}
+                          </p>
+                          <p className="mt-0.5 text-[11px] text-[#4e6b5d]">{account.summary}</p>
+                        </div>
+                        <span className="shrink-0 rounded-full border border-[#c7dccf] bg-[#f4f9f6] px-2 py-0.5 text-[11px] font-semibold text-[#23523f]">
+                          Role: {account.role}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDemoLogin(account.role)}
+                        disabled={submitting || demoLoadingRole !== null}
+                        className={`mt-2.5 flex w-full items-center justify-center gap-2 rounded-lg px-3 py-1.5 text-xs font-bold shadow-xs transition disabled:cursor-not-allowed disabled:opacity-60 ${
+                          account.role === 'admin'
+                            ? 'border border-[#194c39] bg-[#eef6f1] text-[#0f3829] hover:bg-[#e1efe6]'
+                            : 'bg-[#0f3829] text-white hover:bg-[#194c39]'
+                        }`}
+                      >
+                        {isBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />}
+                        {account.buttonLabel}
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>

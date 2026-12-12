@@ -11,6 +11,7 @@ interface AuthContextValue extends AuthState {
   isAuthenticated: boolean;
   isAdmin: boolean;
   login: (email: string, password: string) => Promise<AuthResponse>;
+  loginDemo: (role?: 'user' | 'admin') => Promise<AuthResponse>;
   register: (name: string, email: string, password: string) => Promise<AuthResponse>;
   logout: () => void;
 }
@@ -51,6 +52,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [persistAuth]
   );
 
+  const loginDemo = useCallback(
+    async (role: 'user' | 'admin' = 'user') => {
+      const res = await api.demoLogin(role);
+      persistAuth(res);
+      return res;
+    },
+    [persistAuth]
+  );
+
   const register = useCallback(
     async (name: string, email: string, password: string) => {
       const res = await api.register({ name, email, password });
@@ -73,6 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAuthenticated: Boolean(auth.token && auth.user),
         isAdmin: auth.user?.role === 'admin',
         login,
+        loginDemo,
         register,
         logout,
       }}
