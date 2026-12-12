@@ -1,0 +1,24 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+  }
+
+  body {
+    min-height: 100%;
+    background-color: #f3f8f5;
+    color: #0d241b;
+  }
+
+  :focus-visible {
+    outline: 2px solid #4d7c0f;
+    outline-offset: 2px;
+  }
+}
