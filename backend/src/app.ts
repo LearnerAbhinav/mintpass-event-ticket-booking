@@ -1,7 +1,7 @@
 import cors from 'cors';
 import express, { Express } from 'express';
 import { Pool } from 'pg';
-import { AppConfig, loadConfig } from './config/env.js';
+import { AppConfig, loadConfig, parseCorsOrigins } from './config/env.js';
 import { AuthController } from './controllers/auth.controller.js';
 import { BookingController } from './controllers/booking.controller.js';
 import { EventController } from './controllers/event.controller.js';
@@ -20,7 +20,7 @@ export function createApp(pool: Pool, customConfig?: AppConfig): Express {
 
   app.use(
     cors({
-      origin: config.corsOrigin.split(',').map((item) => item.trim()),
+      origin: parseCorsOrigins(config.corsOrigin),
       credentials: true,
     })
   );

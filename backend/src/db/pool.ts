@@ -1,17 +1,81 @@
-import { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
+import { Pool, PoolClient, PoolConfig, QueryResult, QueryResultRow } from 'pg';
 
 export type Queryable = Pick<Pool, 'query'> | Pick<PoolClient, 'query'>;
+
+/**
+ * Builds PostgreSQL pool options, enabling TLS for hosted/remote databases while keeping
+ * local development and test databases unencrypted by default.
+ */
+export function buildPoolConfig(connectionString: string): PoolConfig {
+  const sslEnv = process.env.DATABASE_SSL?.trim().toLowerCase();
+  let useSsl: boolean | undefined;
+
+  if (sslEnv === 'true' || sslEnv === '1' || sslEnv === 'require') {
+    useSsl = true;
+  } else if (sslEnv === 'false' || sslEnv === '0' || sslEnv === 'disable') {
+    useSsl = false;
+  }
+
+  let normalizedConnectionString = connectionString;
+  let ssl: PoolConfig['ssl'] = undefined;
+
+  try {
+    const parsed = new URL(connectionString);
+    const sslMode = parsed.searchParams.get('sslmode')?.toLowerCase();
+    const sslParam = parsed.searchParams.get('ssl')?.toLowerCase();
+    const hostname = parsed.hostname.toLowerCase();
+    const isLocalHost =
+      hostname === 'localhost' ||
+      hostname === '127.0.0.1' ||
+      hostname === '::1';
+
+    if (useSsl === undefined) {
+      if (sslMode === 'disable' || sslParam === 'false' || sslParam === '0') {
+        useSsl = false;
+      } else if (
+        sslMode === 'require' ||
+        sslMode === 'verify-ca' ||
+        sslMode === 'verify-full' ||
+        sslMode === 'no-verify' ||
+        sslParam === 'true' ||
+        sslParam === '1' ||
+        hostname.endsWith('.render.com') ||
+        (process.env.NODE_ENV === 'production' && !isLocalHost)
+      ) {
+        useSsl = true;
+      }
+    }
+
+    if (useSsl !== undefined) {
+      // Strip URL SSL query params so pg-connection-string does not override explicit ssl options.
+      parsed.searchParams.delete('sslmode');
+      parsed.searchParams.delete('ssl');
+      parsed.searchParams.delete('uselibpqcompat');
+      normalizedConnectionString = parsed.toString();
+      ssl = useSsl ? { rejectUnauthorized: false } : false;
+    }
+  } catch {
+    if (useSsl === true) {
+      ssl = { rejectUnauthorized: false };
+    } else if (useSsl === false) {
+      ssl = false;
+    }
+  }
+
+  return {
+    connectionString: normalizedConnectionString,
+    ...(ssl !== undefined ? { ssl } : {}),
+    max: 15,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 10000,
+  };
+}
 
 /**
  * Creates a configured PostgreSQL connection pool for application or test usage.
  */
 export function createPool(connectionString: string): Pool {
-  return new Pool({
-    connectionString,
-    max: 15,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000,
-  });
+  return new Pool(buildPoolConfig(connectionString));
 }
 
 /**

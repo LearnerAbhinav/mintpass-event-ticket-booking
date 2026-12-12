@@ -49,7 +49,7 @@ export async function runMigrations(pool: Pool): Promise<string[]> {
 
 const isEntryPoint =
   process.argv[1] !== undefined &&
-  import.meta.url === pathToFileURL(process.argv[1]).href;
+  import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href;
 
 if (isEntryPoint) {
   const config = loadConfig();

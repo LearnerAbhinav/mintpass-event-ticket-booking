@@ -10,8 +10,8 @@ async function main(): Promise<void> {
   await runMigrations(pool);
   const app = createApp(pool, config);
 
-  const server = app.listen(config.port, () => {
-    console.log(`Event Ticket Booking API listening on http://localhost:${config.port}`);
+  const server = app.listen(config.port, config.host, () => {
+    console.log(`Event Ticket Booking API listening on http://${config.host}:${config.port}`);
   });
 
   const shutdown = async () => {

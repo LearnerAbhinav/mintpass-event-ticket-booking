@@ -27,7 +27,15 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
+export function resolveApiBase(rawBaseUrl?: string): string {
+  const trimmed = rawBaseUrl?.trim().replace(/\/+$/, '');
+  if (!trimmed) {
+    return '/api';
+  }
+  return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
+}
+
+const API_BASE = resolveApiBase(import.meta.env.VITE_API_BASE_URL);
 
 async function request<T>(
   path: string,
