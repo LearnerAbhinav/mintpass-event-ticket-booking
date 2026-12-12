@@ -1,0 +1,7 @@
+ALTER TABLE events
+  ADD COLUMN IF NOT EXISTS currency VARCHAR(3) NOT NULL DEFAULT 'USD'
+  CHECK (currency IN ('USD', 'INR', 'EUR', 'GBP'));
+
+ALTER TABLE bookings
+  ADD COLUMN IF NOT EXISTS currency VARCHAR(3) NOT NULL DEFAULT 'USD'
+  CHECK (currency IN ('USD', 'INR', 'EUR', 'GBP'));
